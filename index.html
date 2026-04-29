@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barcode & QR Generator Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Library untuk Barcode -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <!-- Library untuk QR Code -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        .preview-card {
+            min-height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-image: radial-gradient(#e5e7eb 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans">
+
+    <div class="max-w-4xl mx-auto p-4 md:p-8">
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-slate-800 tracking-tight">Barcode <span class="text-indigo-600">Generator</span></h1>
+            <p class="text-slate-500 mt-2">Buat Barcode dan QR Code kustom untuk produk atau kebutuhan Anda</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Panel Input -->
+            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <h2 class="text-lg font-bold text-slate-700 mb-4 flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    Konfigurasi
+                </h2>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">Tipe Kode</label>
+                        <select id="code-type" class="w-full bg-slate-50 border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block p-2.5">
+                            <option value="qr">QR Code</option>
+                            <option value="CODE128">Barcode (Code 128)</option>
+                            <option value="EAN13">Barcode (EAN-13)</option>
+                            <option value="CODE39">Barcode (Code 39)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">Isi Data / Teks</label>
+                        <textarea id="main-input" rows="3" class="w-full bg-slate-50 border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block p-2.5" placeholder="Masukkan teks atau angka..."></textarea>
+                        <p id="error-msg" class="text-red-500 text-xs mt-1 hidden italic">Data tidak valid untuk format ini.</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-600 mb-1">Warna Garis</label>
+                            <input type="color" id="color-dark" value="#000000" class="w-full h-10 border border-slate-300 rounded-lg cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-600 mb-1">Warna Latar</label>
+                            <input type="color" id="color-light" value="#ffffff" class="w-full h-10 border border-slate-300 rounded-lg cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Panel Preview -->
+            <section class="flex flex-col">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex-grow flex flex-col">
+                    <h2 class="text-lg font-bold text-slate-700 mb-4">Pratinjau</h2>
+                    
+                    <div class="preview-card bg-white rounded-xl border border-dashed border-slate-300 mb-6 p-4 overflow-hidden">
+                        <!-- Kontainer QR Code -->
+                        <div id="qrcode-container"></div>
+                        <!-- Kontainer Barcode -->
+                        <svg id="barcode-container" class="hidden"></svg>
+                    </div>
+
+                    <div class="mt-auto space-y-3">
+                        <button onclick="downloadImage()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl transition duration-200 flex items-center justify-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            Unduh Gambar (PNG)
+                        </button>
+                        <button onclick="printCode()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 px-4 rounded-xl transition duration-200">
+                            Cetak
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Tips -->
+        <footer class="mt-12 text-center text-slate-400 text-sm">
+            <p>EAN-13 membutuhkan 12 digit angka. Kode 128 mendukung karakter alfanumerik.</p>
+        </footer>
+    </div>
+
+    <script>
+        const input = document.getElementById('main-input');
+        const codeType = document.getElementById('code-type');
+        const colorDark = document.getElementById('color-dark');
+        const colorLight = document.getElementById('color-light');
+        const qrContainer = document.getElementById('qrcode-container');
+        const barcodeContainer = document.getElementById('barcode-container');
+        const errorMsg = document.getElementById('error-msg');
+
+        let qrcode = null;
+
+        function updateCode() {
+            const value = input.value || "Scanner Pro";
+            const type = codeType.value;
+            const dark = colorDark.value;
+            const light = colorLight.value;
+
+            errorMsg.classList.add('hidden');
+
+            if (type === 'qr') {
+                qrContainer.classList.remove('hidden');
+                barcodeContainer.classList.add('hidden');
+                
+                qrContainer.innerHTML = '';
+                qrcode = new QRCode(qrContainer, {
+                    text: value,
+                    width: 200,
+                    height: 200,
+                    colorDark: dark,
+                    colorLight: light,
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            } else {
+                qrContainer.classList.add('hidden');
+                barcodeContainer.classList.remove('hidden');
+
+                try {
+                    JsBarcode("#barcode-container", value, {
+                        format: type,
+                        lineColor: dark,
+                        background: light,
+                        width: 2,
+                        height: 100,
+                        displayValue: true
+                    });
+                } catch (e) {
+                    errorMsg.classList.remove('hidden');
+                }
+            }
+        }
+
+        function downloadImage() {
+            let canvas;
+            let fileName = "code_" + Date.now() + ".png";
+
+            if (codeType.value === 'qr') {
+                canvas = qrContainer.querySelector('canvas');
+            } else {
+                const svg = barcodeContainer;
+                const xml = new XMLSerializer().serializeToString(svg);
+                const svg64 = btoa(xml);
+                const b64Start = 'data:image/svg+xml;base64,';
+                const image = new Image();
+                image.src = b64Start + svg64;
+                
+                image.onload = function() {
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = image.width;
+                    tempCanvas.height = image.height;
+                    const ctx = tempCanvas.getContext('2d');
+                    ctx.drawImage(image, 0, 0);
+                    triggerDownload(tempCanvas.toDataURL("image/png"), fileName);
+                };
+                return;
+            }
+
+            if (canvas) {
+                triggerDownload(canvas.toDataURL("image/png"), fileName);
+            }
+        }
+
+        function triggerDownload(url, name) {
+            const link = document.createElement('a');
+            link.download = name;
+            link.href = url;
+            link.click();
+        }
+
+        function printCode() {
+            window.print();
+        }
+
+        input.addEventListener('input', updateCode);
+        codeType.addEventListener('change', updateCode);
+        colorDark.addEventListener('input', updateCode);
+        colorLight.addEventListener('input', updateCode);
+
+        window.onload = updateCode;
+    </script>
+
+    <style type="text/css" media="print">
+        body * { visibility: hidden; }
+        .preview-card, .preview-card * { visibility: visible; }
+        .preview-card { position: absolute; left: 0; top: 0; border: none; }
+    </style>
+</body>
+</html>
